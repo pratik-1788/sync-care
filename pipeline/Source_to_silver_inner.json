@@ -43,7 +43,7 @@
 				"typeProperties": {
 					"variableName": "start_time",
 					"value": {
-						"value": "@formatDateTime(utcNow(),'yyyy-MM-dd HH:mm:ss.fffffff')",
+						"value": "@formatDateTime(utcNow(),'yyyy-MM-dd HH:mm:ss.fff')",
 						"type": "Expression"
 					}
 				}
