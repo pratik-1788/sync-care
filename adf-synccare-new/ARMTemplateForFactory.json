@@ -577,7 +577,16 @@
 											"type": "PipelineReference"
 										},
 										"waitOnCompletion": true,
-										"parameters": {}
+										"parameters": {
+											"table_id": {
+												"value": "@string(item().table_id)",
+												"type": "Expression"
+											},
+											"adf_run_id": {
+												"value": "@pipeline().parameters.adf_run_id",
+												"type": "Expression"
+											}
+										}
 									}
 								},
 								{
@@ -644,6 +653,25 @@
 										],
 										"scriptBlockExecutionTimeout": "02:00:00"
 									}
+								},
+								{
+									"name": "Set variable1",
+									"type": "SetVariable",
+									"state": "Inactive",
+									"onInactiveMarkAs": "Succeeded",
+									"dependsOn": [],
+									"policy": {
+										"secureOutput": false,
+										"secureInput": false
+									},
+									"userProperties": [],
+									"typeProperties": {
+										"variableName": "tesr",
+										"value": {
+											"value": "@item().table_id",
+											"type": "Expression"
+										}
+									}
 								}
 							]
 						}
@@ -665,6 +693,9 @@
 				"variables": {
 					"test": {
 						"type": "Integer"
+					},
+					"tesr": {
+						"type": "String"
 					}
 				},
 				"annotations": []
