@@ -53,6 +53,8 @@
 						{
 							"name": "Execute_inner_pipeline",
 							"type": "ExecutePipeline",
+							"state": "Inactive",
+							"onInactiveMarkAs": "Failed",
 							"dependsOn": [
 								{
 									"activity": "insert in audit table",
@@ -70,12 +72,24 @@
 									"referenceName": "Source_to_silver_inner",
 									"type": "PipelineReference"
 								},
-								"waitOnCompletion": true
+								"waitOnCompletion": true,
+								"parameters": {
+									"table_id": {
+										"value": "@item().table_id",
+										"type": "Expression"
+									},
+									"adf_run_id": {
+										"value": "@pipeline().parameters.adf_run_id",
+										"type": "Expression"
+									}
+								}
 							}
 						},
 						{
 							"name": "insert in audit table",
 							"type": "Script",
+							"state": "Inactive",
+							"onInactiveMarkAs": "Succeeded",
 							"dependsOn": [],
 							"policy": {
 								"timeout": "0.12:00:00",
@@ -105,6 +119,8 @@
 						{
 							"name": "update audit table on failuer",
 							"type": "Script",
+							"state": "Inactive",
+							"onInactiveMarkAs": "Succeeded",
 							"dependsOn": [
 								{
 									"activity": "Execute_inner_pipeline",
@@ -137,6 +153,23 @@
 								],
 								"scriptBlockExecutionTimeout": "02:00:00"
 							}
+						},
+						{
+							"name": "Set variable1",
+							"type": "SetVariable",
+							"dependsOn": [],
+							"policy": {
+								"secureOutput": false,
+								"secureInput": false
+							},
+							"userProperties": [],
+							"typeProperties": {
+								"variableName": "tesr",
+								"value": {
+									"value": "@item().table_id",
+									"type": "Expression"
+								}
+							}
 						}
 					]
 				}
@@ -155,6 +188,9 @@
 		"variables": {
 			"test": {
 				"type": "Integer"
+			},
+			"tesr": {
+				"type": "String"
 			}
 		},
 		"annotations": []
