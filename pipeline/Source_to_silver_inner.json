@@ -394,7 +394,10 @@
 				"userProperties": [],
 				"typeProperties": {
 					"variableName": "temp",
-					"value": "@toUpper(trim(activity('Read_table_data').output.firstRow.load_type))"
+					"value": {
+						"value": "@concat(\n    'SELECT * FROM ',\n    activity('Read_table_data').output.firstRow.source_schema_name,\n    '.',\n    activity('Read_table_data').output.firstRow.source_table_name,\n    ' WHERE ',\n    activity('Read_table_data').output.firstRow.watermark_column,\n    ' > ',\n    '''',\n    variables('watermark_value'),\n    ''''\n)",
+						"type": "Expression"
+					}
 				}
 			}
 		],
