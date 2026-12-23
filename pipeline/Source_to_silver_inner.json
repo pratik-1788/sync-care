@@ -51,6 +51,8 @@
 			{
 				"name": "source_to_landing_ingetion",
 				"type": "Copy",
+				"state": "Inactive",
+				"onInactiveMarkAs": "Succeeded",
 				"dependsOn": [
 					{
 						"activity": "check load",
@@ -118,6 +120,8 @@
 			{
 				"name": "landing_to_bronze",
 				"type": "DatabricksNotebook",
+				"state": "Inactive",
+				"onInactiveMarkAs": "Succeeded",
 				"dependsOn": [
 					{
 						"activity": "source_to_landing_ingetion",
@@ -159,6 +163,8 @@
 			{
 				"name": "bronze_to_silver",
 				"type": "DatabricksNotebook",
+				"state": "Inactive",
+				"onInactiveMarkAs": "Succeeded",
 				"dependsOn": [
 					{
 						"activity": "landing_to_bronze",
@@ -204,6 +210,8 @@
 			{
 				"name": "update audit with success",
 				"type": "Script",
+				"state": "Inactive",
+				"onInactiveMarkAs": "Succeeded",
 				"dependsOn": [
 					{
 						"activity": "bronze_to_silver",
@@ -319,6 +327,8 @@
 			{
 				"name": "checking load type",
 				"type": "IfCondition",
+				"state": "Inactive",
+				"onInactiveMarkAs": "Succeeded",
 				"dependsOn": [
 					{
 						"activity": "bronze_to_silver",
@@ -365,6 +375,27 @@
 						}
 					]
 				}
+			},
+			{
+				"name": "Set variable1",
+				"type": "SetVariable",
+				"dependsOn": [
+					{
+						"activity": "check load",
+						"dependencyConditions": [
+							"Succeeded"
+						]
+					}
+				],
+				"policy": {
+					"secureOutput": false,
+					"secureInput": false
+				},
+				"userProperties": [],
+				"typeProperties": {
+					"variableName": "temp",
+					"value": "@toUpper(trim(activity('Read_table_data').output.firstRow.load_type))"
+				}
 			}
 		],
 		"parameters": {
@@ -385,6 +416,9 @@
 				"type": "String"
 			},
 			"watermark_value": {
+				"type": "String"
+			},
+			"temp": {
 				"type": "String"
 			}
 		},
