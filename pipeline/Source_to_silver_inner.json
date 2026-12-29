@@ -418,12 +418,9 @@
 											}
 										},
 										"sink": {
-											"type": "ParquetSink",
+											"type": "BinarySink",
 											"storeSettings": {
 												"type": "AzureBlobFSWriteSettings"
-											},
-											"formatSettings": {
-												"type": "ParquetWriteSettings"
 											}
 										},
 										"enableStaging": false
@@ -443,11 +440,11 @@
 									],
 									"outputs": [
 										{
-											"referenceName": "DS_ADLS_parquet",
+											"referenceName": "ds_adls_sink",
 											"type": "DatasetReference",
 											"parameters": {
-												"container": "source",
-												"folder": {
+												"conatiner": "landing",
+												"folder_name": {
 													"value": "@concat(\n    activity('Read_table_data').output.firstRow.source_system,'/',\n    activity('Read_table_data').output.firstRow.source_table_name,\n    '/',variables('start_time')\n    )",
 													"type": "Expression"
 												}
