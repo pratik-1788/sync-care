@@ -130,6 +130,10 @@
 						"load_type": {
 							"value": "@activity('Read_table_data').output.firstRow.load_type",
 							"type": "Expression"
+						},
+						"file_type_format": {
+							"value": "@coalesce(activity('Read_table_data').output.firstRow.source_file_format)",
+							"type": "Expression"
 						}
 					}
 				},
