@@ -49,78 +49,11 @@
 				}
 			},
 			{
-				"name": "source_to_landing_ingetion",
-				"type": "Copy",
-				"dependsOn": [
-					{
-						"activity": "check load",
-						"dependencyConditions": [
-							"Succeeded"
-						]
-					}
-				],
-				"policy": {
-					"timeout": "0.12:00:00",
-					"retry": 0,
-					"retryIntervalInSeconds": 30,
-					"secureOutput": false,
-					"secureInput": false
-				},
-				"userProperties": [],
-				"typeProperties": {
-					"source": {
-						"type": "PostgreSqlV2Source",
-						"query": {
-							"value": "@concat(\n    'SELECT * FROM ',\n    activity('Read_table_data').output.firstRow.source_schema_name,\n    '.',\n    activity('Read_table_data').output.firstRow.source_table_name,\n    if(\n        equals(\n            toUpper(trim(activity('Read_table_data').output.firstRow.load_type)),\n            'FULL'\n        ),\n        '',\n        concat(\n            ' WHERE ',\n            activity('Read_table_data').output.firstRow.watermark_column,\n            ' > ',\n            '''',\n            variables('watermark_value'),\n            ''''\n        )\n    )\n)",
-							"type": "Expression"
-						},
-						"queryTimeout": "02:00:00"
-					},
-					"sink": {
-						"type": "ParquetSink",
-						"storeSettings": {
-							"type": "AzureBlobFSWriteSettings"
-						},
-						"formatSettings": {
-							"type": "ParquetWriteSettings"
-						}
-					},
-					"enableStaging": false,
-					"translator": {
-						"type": "TabularTranslator",
-						"typeConversion": true,
-						"typeConversionSettings": {
-							"allowDataTruncation": true,
-							"treatBooleanAsNumber": false
-						}
-					}
-				},
-				"inputs": [
-					{
-						"referenceName": "DS_PostgreSqlTable",
-						"type": "DatasetReference"
-					}
-				],
-				"outputs": [
-					{
-						"referenceName": "DS_ADLS_parquet",
-						"type": "DatasetReference",
-						"parameters": {
-							"container": "landing",
-							"folder": {
-								"value": "@concat(\n    activity('Read_table_data').output.firstRow.source_system,'/',\n    activity('Read_table_data').output.firstRow.source_table_name,\n    '/',variables('start_time')\n    )",
-								"type": "Expression"
-							}
-						}
-					}
-				]
-			},
-			{
 				"name": "landing_to_bronze",
 				"type": "DatabricksNotebook",
 				"dependsOn": [
 					{
-						"activity": "source_to_landing_ingetion",
+						"activity": "Switch1",
 						"dependencyConditions": [
 							"Succeeded"
 						]
@@ -147,6 +80,10 @@
 						},
 						"source_system": {
 							"value": "@activity('Read_table_data').output.firstRow.source_system",
+							"type": "Expression"
+						},
+						"file_type_format": {
+							"value": "@coalesce(activity('Read_table_data').output.firstRow.source_file_format,'')",
 							"type": "Expression"
 						}
 					}
@@ -367,10 +304,8 @@
 				}
 			},
 			{
-				"name": "Set variable1",
-				"type": "SetVariable",
-				"state": "Inactive",
-				"onInactiveMarkAs": "Succeeded",
+				"name": "Switch1",
+				"type": "Switch",
 				"dependsOn": [
 					{
 						"activity": "check load",
@@ -379,17 +314,150 @@
 						]
 					}
 				],
-				"policy": {
-					"secureOutput": false,
-					"secureInput": false
-				},
 				"userProperties": [],
 				"typeProperties": {
-					"variableName": "temp",
-					"value": {
-						"value": "@concat(\n    'SELECT * FROM ',\n    activity('Read_table_data').output.firstRow.source_schema_name,\n    '.',\n    activity('Read_table_data').output.firstRow.source_table_name,\n    ' WHERE ',\n    activity('Read_table_data').output.firstRow.watermark_column,\n    ' > ',\n    '''',\n    variables('watermark_value'),\n    ''''\n)",
+					"on": {
+						"value": "@activity('Read_table_data').output.firstRow.source_system",
 						"type": "Expression"
-					}
+					},
+					"cases": [
+						{
+							"value": "neon_postgres",
+							"activities": [
+								{
+									"name": "source_to_landing_ingetion",
+									"type": "Copy",
+									"dependsOn": [],
+									"policy": {
+										"timeout": "0.12:00:00",
+										"retry": 0,
+										"retryIntervalInSeconds": 30,
+										"secureOutput": false,
+										"secureInput": false
+									},
+									"userProperties": [],
+									"typeProperties": {
+										"source": {
+											"type": "PostgreSqlV2Source",
+											"query": {
+												"value": "@concat(\n    'SELECT * FROM ',\n    activity('Read_table_data').output.firstRow.source_schema_name,\n    '.',\n    activity('Read_table_data').output.firstRow.source_table_name,\n    if(\n        equals(\n            toUpper(trim(activity('Read_table_data').output.firstRow.load_type)),\n            'FULL'\n        ),\n        '',\n        concat(\n            ' WHERE ',\n            activity('Read_table_data').output.firstRow.watermark_column,\n            ' > ',\n            '''',\n            variables('watermark_value'),\n            ''''\n        )\n    )\n)",
+												"type": "Expression"
+											},
+											"queryTimeout": "02:00:00"
+										},
+										"sink": {
+											"type": "ParquetSink",
+											"storeSettings": {
+												"type": "AzureBlobFSWriteSettings"
+											},
+											"formatSettings": {
+												"type": "ParquetWriteSettings"
+											}
+										},
+										"enableStaging": false,
+										"translator": {
+											"type": "TabularTranslator",
+											"typeConversion": true,
+											"typeConversionSettings": {
+												"allowDataTruncation": true,
+												"treatBooleanAsNumber": false
+											}
+										}
+									},
+									"inputs": [
+										{
+											"referenceName": "DS_PostgreSqlTable",
+											"type": "DatasetReference"
+										}
+									],
+									"outputs": [
+										{
+											"referenceName": "DS_ADLS_parquet",
+											"type": "DatasetReference",
+											"parameters": {
+												"container": "landing",
+												"folder": {
+													"value": "@concat(\n    activity('Read_table_data').output.firstRow.source_system,'/',\n    activity('Read_table_data').output.firstRow.source_table_name,\n    '/',variables('start_time')\n    )",
+													"type": "Expression"
+												}
+											}
+										}
+									]
+								}
+							]
+						},
+						{
+							"value": "adls_csv",
+							"activities": [
+								{
+									"name": "ADLS_TO_LANDING",
+									"type": "Copy",
+									"dependsOn": [],
+									"policy": {
+										"timeout": "0.12:00:00",
+										"retry": 0,
+										"retryIntervalInSeconds": 30,
+										"secureOutput": false,
+										"secureInput": false
+									},
+									"userProperties": [],
+									"typeProperties": {
+										"source": {
+											"type": "BinarySource",
+											"storeSettings": {
+												"type": "AzureBlobFSReadSettings",
+												"recursive": true,
+												"modifiedDatetimeStart": {
+													"value": "@variables('watermark_value')",
+													"type": "Expression"
+												},
+												"deleteFilesAfterCompletion": false
+											},
+											"formatSettings": {
+												"type": "BinaryReadSettings"
+											}
+										},
+										"sink": {
+											"type": "ParquetSink",
+											"storeSettings": {
+												"type": "AzureBlobFSWriteSettings"
+											},
+											"formatSettings": {
+												"type": "ParquetWriteSettings"
+											}
+										},
+										"enableStaging": false
+									},
+									"inputs": [
+										{
+											"referenceName": "DS_csv_binary",
+											"type": "DatasetReference",
+											"parameters": {
+												"folder_name": {
+													"value": "@activity('Read_table_data').output.firstRow.source_path",
+													"type": "Expression"
+												},
+												"conatiner": "source"
+											}
+										}
+									],
+									"outputs": [
+										{
+											"referenceName": "DS_ADLS_parquet",
+											"type": "DatasetReference",
+											"parameters": {
+												"container": "source",
+												"folder": {
+													"value": "@concat(\n    activity('Read_table_data').output.firstRow.source_system,'/',\n    activity('Read_table_data').output.firstRow.source_table_name,\n    '/',variables('start_time')\n    )",
+													"type": "Expression"
+												}
+											}
+										}
+									]
+								}
+							]
+						}
+					]
 				}
 			}
 		],
